@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لو خيروك — رمزي ولملم</title>
+  <!-- خط Cairo العربي -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* متغيرات التصميم الليلي الرومانسي */
+    :root {
+      --bg: #17191e;
+      --surface: #21242b;
+      --surface-elevated: #272b34;
+      --border: #363c48;
+      --accent: #c98a9b;
+      --accent-hover: #d89dad;
+      --accent-soft: #f0d6dd;
+      --text: #eceef2;
+      --muted: #9ea5b4;
+      --match-bg: rgba(110, 231, 183, 0.12);
+      --match-border: rgba(110, 231, 183, 0.48);
+      --match-text: #a7f3d0;
+      --diff-bg: rgba(201, 138, 155, 0.12);
+      --diff-border: rgba(201, 138, 155, 0.48);
+      --diff-text: #f0d6dd;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      gap: 14px;
+    }
+
+    /* الصندوق الرئيسي للعبة */
+    .game-box {
+      width: 100%;
+      max-width: 560px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px 22px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42);
+      animation: fadeIn 0.28s ease;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* مؤشر رقم السؤال الخفيف */
+    .q-counter {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 16px;
+      letter-spacing: 0.3px;
+    }
+
+    /* حاوية الخيارين فقط */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .option-card {
+      background-color: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 16px;
+      min-height: 136px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text);
+      transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+    }
+
+    .option-card:hover:not(:disabled) {
+      background-color: var(--surface-elevated);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .option-card:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .option-card:disabled {
+      cursor: default;
+    }
+
+    .option-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent-soft);
+      background: rgba(201, 138, 155, 0.14);
+      border: 1px solid rgba(201, 138, 155, 0.32);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .option-text {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.55;
+    }
+
+    .option-card.picked {
+      border-color: var(--accent-soft);
+      background-color: rgba(201, 138, 155, 0.12);
+    }
+
+    .option-card.dimmed {
+      opacity: 0.52;
+    }
+
+    /* منطقة كشف جواب رمزي والمقارنة داخل الصندوق */
+    .reveal-panel {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+      animation: fadeIn 0.24s ease;
+    }
+
+    .reveal-panel.is-match {
+      background-color: var(--match-bg);
+      border-color: var(--match-border);
+    }
+
+    .reveal-panel.is-diff {
+      background-color: var(--diff-bg);
+      border-color: var(--diff-border);
+    }
+
+    .compare-badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .is-match .compare-badge {
+      background: rgba(110, 231, 183, 0.18);
+      color: var(--match-text);
+    }
+
+    .is-diff .compare-badge {
+      background: rgba(201, 138, 155, 0.22);
+      color: var(--diff-text);
+    }
+
+    .ramzi-answer-line {
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .ramzi-answer-line strong {
+      color: var(--accent-soft);
+    }
+
+    /* زر الانتقال للسؤال التالي */
+    .next-btn {
+      margin-top: 16px;
+      width: 100%;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 14px;
+      background-color: var(--accent);
+      color: #17191e;
+      font-size: 15.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .next-btn:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .next-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* بطاقة النهاية البسيطة */
+    .end-box {
+      text-align: center;
+      padding: 20px 10px;
+    }
+
+    .end-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent-soft);
+      margin-bottom: 18px;
+    }
+
+    /* زر طباعة / حفظ PDF خارج الصندوق */
+    .utility-bar {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .print-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .print-btn:hover {
+      color: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    /* ملخص الطباعة (يظهر فقط عند الطباعة / حفظ PDF) */
+    .print-summary {
+      display: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 540px) {
+      .game-box {
+        padding: 20px 16px;
+      }
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+      .option-card {
+        min-height: 104px;
+        padding: 18px 14px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        color: #111827;
+        padding: 16px;
+        display: block;
+      }
+      .game-box, .utility-bar {
+        display: none !important;
+      }
+      .print-summary {
+        display: block !important;
+      }
+      .print-summary h1 {
+        font-size: 20px;
+        margin-bottom: 14px;
+        border-bottom: 1.5px solid #c98a9b;
+        padding-bottom: 6px;
+      }
+      .print-item {
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        break-inside: avoid;
+        font-size: 13px;
+      }
+      .print-item .meta {
+        margin-top: 4px;
+        font-weight: 700;
+        color: #6b21a8;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- الصندوق الرئيسي: سؤال واحد في كل شاشة -->
+  <main class="game-box" aria-live="polite">
+    <section id="questionScreen">
+      <div class="q-counter" id="qCounter">1 / 16</div>
+
+      <!-- الخياران فقط -->
+      <div class="options-grid">
+        <button type="button" class="option-card" id="optionA">
+          <span class="option-label">أ</span>
+          <span class="option-text" id="textA"></span>
+        </button>
+
+        <button type="button" class="option-card" id="optionB">
+          <span class="option-label">ب</span>
+          <span class="option-text" id="textB"></span>
+        </button>
+      </div>
+
+      <!-- كشف جواب رمزي والمقارنة بعد الاختيار -->
+      <div class="reveal-panel hidden" id="revealPanel">
+        <span class="compare-badge" id="compareBadge"></span>
+        <p class="ramzi-answer-line">
+          <strong>جواب رمزي:</strong> <span id="ramziAnswerText"></span>
+        </p>
+      </div>
+
+      <button type="button" class="next-btn hidden" id="nextBtn">السؤال اللي بعده</button>
+    </section>
+
+    <!-- نهاية بسيطة جداً -->
+    <section id="endScreen" class="end-box hidden">
+      <h1 class="end-title">خلصنا</h1>
+      <button type="button" class="next-btn" id="restartBtn">إعادة اللعب</button>
+    </section>
+  </main>
+
+  <!-- زر طباعة / حفظ PDF خارج الصندوق -->
+  <div class="utility-bar">
+    <button type="button" class="print-btn" id="printBtn">طباعة / حفظ PDF</button>
+  </div>
+
+  <!-- نسخة مختصرة للطباعة فقط -->
+  <section class="print-summary" id="printSummary"></section>
+
+  <script>
+    // الأسئلة الـ 16 العامة مع إجابات رمزي المثبّتة مسبقاً ('A' | 'B' | 'BOTH')
+    const QUESTIONS = [
+      {
+        a: 'تعيش في مدينة ما تنام أبد',
+        b: 'تعيش في قرية هادية وسط الطبيعة',
+        ramzi: 'B',
+        ramziLabel: 'قرية هادية وسط الطبيعة'
+      },
+      {
+        a: 'تقرأ أفكار الناس لمدة يوم',
+        b: 'تختفي عن الأنظار لمدة يوم',
+        ramzi: 'A',
+        ramziLabel: 'تقرأ أفكار الناس لمدة يوم'
+      },
+      {
+        a: 'تسافر للماضي وتغيّر قرار واحد',
+        b: 'تشوف لمحة من المستقبل',
+        ramzi: 'A',
+        ramziLabel: 'تسافر للماضي وتغيّر قرار واحد'
+      },
+      {
+        a: 'تمتلك موهبة العزف على أي آلة',
+        b: 'تتقن كل لغات العالم بطلاقة',
+        ramzi: 'B',
+        ramziLabel: 'تتقن كل لغات العالم بطلاقة'
+      },
+      {
+        a: 'تشتغل في وظيفة مملة براتب عالي',
+        b: 'تشتغل في شيء تحبه براتب متوسط',
+        ramzi: 'B',
+        ramziLabel: 'تشتغل في شيء تحبه براتب متوسط'
+      },
+      {
+        a: 'تنسى كل الأنميات عشان تعيدها',
+        b: 'تنسى كل الكتب عشان تقراها من جديد',
+        ramzi: 'A',
+        ramziLabel: 'تنسى كل الأنميات عشان تعيدها'
+      },
+      {
+        a: 'يكون عندك ذاكرة فوتوغرافية',
+        b: 'تقدر تنسى أي ذكرى مزعجة بضغطة زر',
+        ramzi: 'A',
+        ramziLabel: 'ذاكرة فوتوغرافية'
+      },
+      {
+        a: 'تعيش بدون إنترنت شهر كامل',
+        b: 'تعيش بدون مكيف أو تدفئة شهر كامل',
+        ramzi: 'B',
+        ramziLabel: 'بدون مكيف أو تدفئة شهر كامل'
+      },
+      {
+        a: 'تطبخ كل أكلك بنفسك طول العمر',
+        b: 'ما تطبخ أبد وتعتمد على المطاعم والتوصيل',
+        ramzi: 'B',
+        ramziLabel: 'المطاعم والتوصيل'
+      },
+      {
+        a: 'تفوز بمليون ريال اليوم',
+        b: 'يجيلك 5,000 ريال كل شهر مدى الحياة',
+        ramzi: 'B',
+        ramziLabel: '5,000 ريال كل شهر مدى الحياة'
+      },
+      {
+        a: 'تكون مشهور جداً ومعروف بكل مكان',
+        b: 'تكون غني جداً ومحد يعرف شكلك',
+        ramzi: 'B',
+        ramziLabel: 'غني جداً ومحد يعرف شكلك'
+      },
+      {
+        a: 'تقضي إجازة في جبال ثلجية',
+        b: 'تقضي إجازة في جزيرة استوائية',
+        ramzi: 'B',
+        ramziLabel: 'جزيرة استوائية'
+      },
+      {
+        a: 'تسمع خبر سيء فوراً وتخلص',
+        b: 'يأجلوه عليك لأطول فترة ممكنة',
+        ramzi: 'A',
+        ramziLabel: 'تسمع خبر سيء فوراً وتخلص'
+      },
+      {
+        a: 'يكون معك سائق خاص طول العمر',
+        b: 'يكون معك طباخ خاص طول العمر',
+        ramzi: 'B',
+        ramziLabel: 'طباخ خاص طول العمر'
+      },
+      {
+        a: 'تكتب كتاب يقرأه الملايين',
+        b: 'تصوّر فيلم يفوز بجائزة عالمية',
+        ramzi: 'B',
+        ramziLabel: 'تصوّر فيلم يفوز بجائزة عالمية'
+      },
+      {
+        a: 'تبدأ يومك بقهوة سريعة وتنطلق',
+        b: 'تبدأ يومك بفطور طويل ورايق',
+        ramzi: 'BOTH',
+        ramziLabel: 'الاثنين'
+      }
+    ];
+
+    let currentIndex = 0;
+    let answered = false;
+    const userChoices = new Array(QUESTIONS.length).fill(null);
+
+    const questionScreen = document.getElementById('questionScreen');
+    const endScreen = document.getElementById('endScreen');
+    const qCounter = document.getElementById('qCounter');
+    const optionA = document.getElementById('optionA');
+    const optionB = document.getElementById('optionB');
+    const textA = document.getElementById('textA');
+    const textB = document.getElementById('textB');
+    const revealPanel = document.getElementById('revealPanel');
+    const compareBadge = document.getElementById('compareBadge');
+    const ramziAnswerText = document.getElementById('ramziAnswerText');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const printBtn = document.getElementById('printBtn');
+    const printSummary = document.getElementById('printSummary');
+
+    // عرض السؤال الحالي
+    function renderQuestion() {
+      const q = QUESTIONS[currentIndex];
+      answered = false;
+
+      questionScreen.classList.remove('hidden');
+      endScreen.classList.add('hidden');
+
+      qCounter.textContent = `${currentIndex + 1} / ${QUESTIONS.length}`;
+      textA.textContent = q.a;
+      textB.textContent = q.b;
+
+      optionA.disabled = false;
+      optionB.disabled = false;
+      optionA.classList.remove('picked', 'dimmed');
+      optionB.classList.remove('picked', 'dimmed');
+
+      revealPanel.classList.add('hidden');
+      revealPanel.classList.remove('is-match', 'is-diff');
+      nextBtn.classList.add('hidden');
+    }
+
+    // معالجة اختيار لملم وكشف جواب رمزي
+    function handleSelect(choice) {
+      if (answered) return;
+      answered = true;
+
+      const q = QUESTIONS[currentIndex];
+      userChoices[currentIndex] = choice;
+
+      optionA.disabled = true;
+      optionB.disabled = true;
+
+      if (choice === 'A') {
+        optionA.classList.add('picked');
+        optionB.classList.add('dimmed');
+      } else {
+        optionB.classList.add('picked');
+        optionA.classList.add('dimmed');
+      }
+
+      const isSame = q.ramzi === 'BOTH' || q.ramzi === choice;
+
+      revealPanel.classList.remove('is-match', 'is-diff');
+      revealPanel.classList.add(isSame ? 'is-match' : 'is-diff');
+      compareBadge.textContent = isSame ? 'رمزي اختار زيك' : 'رمزي اختار عكسك';
+      ramziAnswerText.textContent = q.ramziLabel;
+      revealPanel.classList.remove('hidden');
+
+      nextBtn.classList.remove('hidden');
+    }
+
+    // الانتقال للسؤال التالي أو شاشة النهاية
+    function handleNext() {
+      if (currentIndex < QUESTIONS.length - 1) {
+        currentIndex += 1;
+        renderQuestion();
+      } else {
+        questionScreen.classList.add('hidden');
+        endScreen.classList.remove('hidden');
+      }
+    }
+
+    // إعادة اللعب من السؤال الأول
+    function handleRestart() {
+      currentIndex = 0;
+      userChoices.fill(null);
+      renderQuestion();
+    }
+
+    // بناء ملخص الطباعة / حفظ PDF عند الطلب
+    function buildPrintSummary() {
+      const rows = QUESTIONS.map((q, idx) => {
+        const pick = userChoices[idx];
+        const pickText = pick === 'A' ? `أ: ${q.a}` : pick === 'B' ? `ب: ${q.b}` : 'لم يُختر بعد';
+        const isSame = pick ? (q.ramzi === 'BOTH' || q.ramzi === pick) : null;
+        const statusText = isSame === null ? '' : (isSame ? ' — رمزي اختار زيك' : ' — رمزي اختار عكسك');
+
+        return `
+          <div class="print-item">
+            <div><strong>${idx + 1}.</strong> ${q.a} <em>أو</em> ${q.b}</div>
+            <div class="meta">اختيارك: ${pickText} | جواب رمزي: ${q.ramziLabel}${statusText}</div>
+          </div>
+        `;
+      }).join('');
+
+      printSummary.innerHTML = `<h1>لو خيروك — رمزي ولملم</h1>${rows}`;
+    }
+
+    optionA.addEventListener('click', () => handleSelect('A'));
+    optionB.addEventListener('click', () => handleSelect('B'));
+    nextBtn.addEventListener('click', handleNext);
+    restartBtn.addEventListener('click', handleRestart);
+    printBtn.addEventListener('click', () => {
+      buildPrintSummary();
+      window.print();
+    });
+
+    // بدء اللعبة
+    renderQuestion();
+  </script>
+</body>
+</html>
